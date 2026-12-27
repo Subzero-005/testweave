@@ -82,8 +82,13 @@ def test_changed_mode(projects: Path, capsys, monkeypatch) -> None:  # type: ign
     source.write_text(source.read_text() + "\n# touched\n")
     monkeypatch.chdir(projects)
     assert main(["test", "--changed"]) == 0
-    out = capsys.readouterr().out
+    captured = capsys.readouterr()
+    out = captured.out
+    assert "skipped (no changes): java-maven, node-jest, react-vitest" in captured.err
     assert "python-pytest (pytest)" in out and "node-jest" not in out
     git("stash", "-q")
     assert main(["test", "--changed"]) == 5
+    assert (
+        "skipped (no changes): java-maven, node-jest, react-vitest" in capsys.readouterr().err
+    )
     _ = io
