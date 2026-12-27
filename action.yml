@@ -1,5 +1,5 @@
-name: testweave
-description: Run the tests of every project in your repository (React, TypeScript, Node.js, Java, Python) with one step, and summarize the results.
+name: testweave runner
+description: Run the tests of every project in a repo (React, TypeScript, Node.js, Java, Python) in one step, with one report.
 author: Adhiraj Madan
 branding:
   icon: layers

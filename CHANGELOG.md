@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Windows: run the `.cmd` shims in `node_modules/.bin`; the `command` provider
+  handles quoted paths.
+- Java method finder runs in linear time (it could hang on very large files).
+- GitHub Action listed on the Marketplace as "testweave runner".
+
 ## 0.1.0
 
 First release.
