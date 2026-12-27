@@ -201,7 +201,8 @@ def tail(text: str, lines: int = 60) -> str:
 def which(name: str, root: Path) -> Optional[str]:
     """Executable from ``root/node_modules/.bin`` (walking up), else from PATH."""
     for directory in (root, *root.parents):
-        for suffix in ("", ".cmd") if os.name == "nt" else ("",):
+        # On Windows the extensionless file is a shell script; run the .cmd shim.
+        for suffix in (".cmd", ".exe") if os.name == "nt" else ("",):
             candidate = directory / "node_modules" / ".bin" / f"{name}{suffix}"
             if candidate.exists():
                 return str(candidate)

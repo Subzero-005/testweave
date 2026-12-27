@@ -145,7 +145,12 @@ class CommandProvider(Provider):
                 "the command provider needs `command` under [generate] in testweave.toml "
                 "or TESTWEAVE_GENERATE_COMMAND"
             )
-        args = shlex.split(command, posix=os.name != "nt") if isinstance(command, str) else list(command)
+        if isinstance(command, str):
+            args = shlex.split(command, posix=os.name != "nt")
+            if os.name == "nt":  # non-POSIX splitting keeps the quotes
+                args = [a[1:-1] if len(a) > 1 and a[0] == a[-1] == '"' else a for a in args]
+        else:
+            args = list(command)
         if self.model:
             args += ["--model", self.model]
         transcript = [f"### system\n{conversation.system}"]
