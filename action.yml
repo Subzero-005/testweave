@@ -1,0 +1,137 @@
+name: testweave
+description: Run the tests of every project in your repository (React, TypeScript, Node.js, Java, Python) with one step, and summarize the results.
+author: Adhiraj Madan
+branding:
+  icon: layers
+  color: purple
+
+inputs:
+  args:
+    description: >-
+      Arguments for `testweave test`, e.g. "--changed" (only tests affected by the pull
+      request), "apps/web", "src/cart.ts::total" or "-p maven".
+    required: false
+    default: ""
+  install-dependencies:
+    description: Install missing project dependencies (npm ci, pnpm install, ...) before running.
+    required: false
+    default: "true"
+  jobs:
+    description: Projects to run in parallel.
+    required: false
+    default: "2"
+  install:
+    description: >-
+      How to get testweave. "action" (default) installs the exact version of this action
+      from its own source; "pypi" installs from PyPI; "none" uses the one already installed.
+    required: false
+    default: "action"
+  version:
+    description: Version specifier used with install "pypi", e.g. "==0.1.0".
+    required: false
+    default: ""
+  comment:
+    description: Post (or update) a pull-request comment when tests fail.
+    required: false
+    default: "true"
+  working-directory:
+    description: Repository root to run in.
+    required: false
+    default: "."
+  github-token:
+    description: Token used to comment on the pull request.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  exit-code:
+    description: testweave's exit code (0 passed, 1 failed, 2 usage error, 5 no tests ran).
+    value: ${{ steps.run.outputs.exit-code }}
+  junit-path:
+    description: Path of the merged JUnit XML report (for test-report actions).
+    value: ${{ steps.run.outputs.junit }}
+  json-path:
+    description: Path of the JSON report.
+    value: ${{ steps.run.outputs.json }}
+  markdown-path:
+    description: Path of the Markdown summary.
+    value: ${{ steps.run.outputs.markdown }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install testweave
+      shell: bash
+      env:
+        INSTALL: ${{ inputs.install }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        case "$INSTALL" in
+          action|true) python3 -m pip install --quiet "$GITHUB_ACTION_PATH" ;;
+          pypi) python3 -m pip install --quiet "testweave$VERSION" ;;
+          none|false) python3 -m testweave --version ;;
+          *) echo "::error::install must be action, pypi or none (got '$INSTALL')"; exit 1 ;;
+        esac
+
+    - name: Run tests
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ARGS: ${{ inputs.args }}
+        JOBS: ${{ inputs.jobs }}
+        INSTALL_DEPS: ${{ inputs.install-dependencies }}
+        GITHUB_BASE_REF_NAME: ${{ github.base_ref }}
+      run: |
+        set +e
+        out="$RUNNER_TEMP/testweave"
+        mkdir -p "$out"
+        extra=()
+        [ "$INSTALL_DEPS" = "true" ] && extra+=(--install)
+        # Pull requests: compare --changed against the target branch.
+        if [ -n "$GITHUB_BASE_REF_NAME" ] && [[ " $ARGS " == *" --changed "* ]] && [[ " $ARGS " != *" --base "* ]]; then
+          git fetch --quiet --depth=1 origin "$GITHUB_BASE_REF_NAME" 2>/dev/null || true
+          extra+=(--base "origin/$GITHUB_BASE_REF_NAME")
+        fi
+        # shellcheck disable=SC2086
+        python3 -m testweave test $ARGS "${extra[@]}" -j "$JOBS" \
+          --junit "$out/junit.xml" --json "$out/report.json" --markdown "$out/summary.md"
+        code=$?
+        {
+          echo "exit-code=$code"
+          echo "junit=$out/junit.xml"
+          echo "json=$out/report.json"
+          echo "markdown=$out/summary.md"
+        } >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request' && steps.run.outputs.exit-code == '1'
+      uses: actions/github-script@v7
+      env:
+        REPORT: ${{ steps.run.outputs.markdown }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+          if (!fs.existsSync(process.env.REPORT)) { core.info('no report written'); return; }
+          const marker = '<!-- testweave -->';
+          const body = marker + '\n' + fs.readFileSync(process.env.REPORT, 'utf8');
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+          const previous = comments.find(c => c.body && c.body.includes(marker));
+          if (previous) {
+            await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+          } else {
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+          }
+
+    - name: Propagate the result
+      shell: bash
+      env:
+        CODE: ${{ steps.run.outputs.exit-code }}
+      run: |
+        # "No tests ran" (5) is not a failure for a --changed run that touched no code.
+        if [ "$CODE" = "5" ]; then exit 0; fi
+        exit "$CODE"

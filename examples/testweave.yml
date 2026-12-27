@@ -1,0 +1,37 @@
+# .github/workflows/tests.yml: run every project's tests on each pull request.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write   # for the failure comment
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # --changed needs history
+
+      # Toolchains your projects need (keep only the ones you use).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Pull requests run only the affected tests; main runs everything.
+      - uses: Subzero-005/testweave@v0
+        with:
+          args: ${{ github.event_name == 'pull_request' && '--changed' || '' }}
