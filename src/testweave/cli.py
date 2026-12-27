@@ -196,14 +196,24 @@ def _test(args: argparse.Namespace, projects: list[Project], config: Config, cwd
         except GitError as exc:
             print(f"testweave: --changed needs a git repository: {exc}", file=sys.stderr)
             return EXIT_USAGE
+        changed_projects: set[Path] = set()
         for path in changed:
             owner = owner_of(projects, path)
             if owner is not None:
+                changed_projects.add(owner.root)
                 targets.append(str(owner.root if path.name in BUILD_FILES else path))
         if not targets:
+            if not args.targets and not args.project:
+                skipped = sorted(project.name for project in projects)
+                if skipped:
+                    print(f"testweave: skipped (no changes): {', '.join(skipped)}", file=sys.stderr)
             print("testweave: no changes inside a test project; nothing to run", file=sys.stderr)
             return EXIT_NO_TESTS
         print(f"testweave: {len(changed)} changed file(s)", file=sys.stderr)
+        if not args.targets and not args.project:
+            skipped = sorted(project.name for project in projects if project.root not in changed_projects)
+            if skipped:
+                print(f"testweave: skipped (no changes): {', '.join(skipped)}", file=sys.stderr)
         quiet_notes = True
 
     plan = build_plan(
