@@ -28,10 +28,12 @@ jobs:
           path: dist/
 
   # PyPI publishing is opt-in: set the repository variable PUBLISH_TO_PYPI to "true"
-  # once the trusted publishers are configured on TestPyPI and PyPI.
+  # once the trusted publisher is configured on PyPI.
+  # Optional rehearsal on TestPyPI: set PUBLISH_TO_TESTPYPI to "true" once its
+  # trusted publisher is configured. PyPI does not wait for it.
   testpypi:
     needs: build
-    if: vars.PUBLISH_TO_PYPI == 'true'
+    if: vars.PUBLISH_TO_TESTPYPI == 'true'
     runs-on: ubuntu-latest
     environment:
       name: testpypi
@@ -48,7 +50,7 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    needs: testpypi
+    needs: build
     if: vars.PUBLISH_TO_PYPI == 'true'
     runs-on: ubuntu-latest
     environment:
