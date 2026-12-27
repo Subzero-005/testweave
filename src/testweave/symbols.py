@@ -271,6 +271,13 @@ def defines(path: Path, name: str) -> bool:
     return re.search(_JS_FUNC.format(n=escaped), text) is not None
 
 
+_JAVA_DECLARATION = re.compile(
+    r"^[ \t]*(?:(?:public|protected|private|static|final|synchronized|abstract|native|default)[ \t]+)*"
+    r"(?:<[^>\n]+>[ \t]+)?[\w.$]+(?:<[^>\n]*>)?(?:\[\])*[ \t]+(\w+)[ \t]*\(",
+    re.MULTILINE,
+)
+
+
 def functions_in(path: Path) -> list[str]:
     """Names of top-level functions / public methods in a source file."""
     try:
@@ -295,11 +302,9 @@ def functions_in(path: Path) -> list[str]:
                 ]
         return names
     if path.suffix in (".java", ".kt"):
-        found = re.findall(
-            r"(?:public|protected|static|final|synchronized|\s)+[\w<>\[\],.?\s]+\s+(\w+)\s*\([^;{)]*\)\s*"
-            r"(?:throws[\w\s,.]+)?\{",
-            _strip_comments(text),
-        )
+        # One declaration per line, anchored at the line start: linear time even on
+        # very large files (a free-floating pattern backtracks catastrophically).
+        found = _JAVA_DECLARATION.findall(_strip_comments(text))
         found += re.findall(r"\bfun\s+(\w+)\s*\(", text)
         return [n for n in dict.fromkeys(found) if n not in ("if", "for", "while", "switch", "catch")]
     code = _strip_comments(text)
