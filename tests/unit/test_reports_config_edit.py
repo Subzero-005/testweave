@@ -88,6 +88,7 @@ def test_junit_report_is_valid_xml(tmp_path: Path) -> None:
 def test_markdown_report_escapes_pipes(tmp_path: Path) -> None:
     text = reporters()["markdown"](sample_report(tmp_path))
     assert "Tests failed" in text and "expected 0 \\| got 1" in text and "Could not run" in text
+    assert text.rstrip().endswith("Report by [testweave](https://github.com/Subzero-005/testweave)</sub>")
 
 
 def test_config(tmp_path: Path) -> None:

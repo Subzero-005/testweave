@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Markdown reports (job summaries and pull request comments) end with a small link to
+  testweave.
+- Docs: real-project results and selection benchmarks in `docs/benchmarks.md`; a demo
+  recorded from real runs (`scripts/make_demo_gif.py`).
+
 ## 0.1.1
 
 - Windows: run the `.cmd` shims in `node_modules/.bin`; the `command` provider

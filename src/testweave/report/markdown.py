@@ -7,6 +7,8 @@ from .common import failures, fmt_duration, location, summary_counts
 
 _ICON = {"passed": "✅", "failed": "❌", "error": "⚠️", "skipped": "⏭️"}
 
+HOMEPAGE = "https://github.com/Subzero-005/testweave"
+
 
 def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
@@ -46,4 +48,5 @@ def render(report: RunReport, max_failures: int = 30) -> str:
             message = f": {_cell(case.message[:200])}" if case.message else ""
             lines.append(f"- `{location(case, r)}` **{_cell(case.full_name)}**{message}")
         lines += ["", "</details>"]
+    lines += ["", f"<sub>Report by [testweave]({HOMEPAGE})</sub>"]
     return "\n".join(lines) + "\n"

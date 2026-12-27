@@ -3,20 +3,12 @@
 **One command to run your tests: every project in the repo, one file, or one function.
 Across React, TypeScript, Node.js, Java and Python.**
 
-```console
-$ testweave test
-✓ web (vitest)        212 passed  4.1s
-✓ api (maven)         486 passed  21.7s
-✗ worker (pytest)     88 passed, 1 failed  2.3s
+[![CI](https://github.com/Subzero-005/testweave/actions/workflows/ci.yml/badge.svg)](https://github.com/Subzero-005/testweave/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/testweave.svg)](https://pypi.org/project/testweave/)
+[![Python](https://img.shields.io/pypi/pyversions/testweave.svg)](https://pypi.org/project/testweave/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Failures
-
-  ✗ tests.test_billing › test_refund_rounds_down
-    worker/tests/test_billing.py:41  (worker)
-    assert 9.99 == 9.98
-
-FAILED  786 passed, 1 failed in 3 project(s), 28.4s
-```
+![testweave demo: one command runs a React app, a Node.js API, a Java service and a Python module, then runs only the tests for one function](https://raw.githubusercontent.com/Subzero-005/testweave/main/docs/demo.gif)
 
 In a mixed repository every stack has its own test command: `npm test` here, `mvn test`
 there, `pytest` somewhere else. Each has its own flags for "just this file" and its own
@@ -38,6 +30,14 @@ testweave is free and open-source (Apache-2.0).
   pytest setup. It adds no test framework and no config files.
 - **One report.** Terminal output, plus JSON, merged JUnit XML and Markdown for CI.
   The GitHub Action summarizes results and comments on failing pull requests.
+
+## Tested on real projects
+
+With no configuration, testweave runs the suites of [zustand](https://github.com/pmndrs/zustand)
+(TypeScript, 298 tests), [humanize](https://github.com/python-humanize/humanize) (Python,
+764) and [gson](https://github.com/google/gson) (multi-module Maven, 4,978). In gson it
+also explains a module that fails to compile, which an exit code alone would hide.
+Numbers and method: [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Install
 
@@ -109,9 +109,12 @@ as possible:
 4. If no test names the function (an internal helper), the tests of its file are run
    instead. For JavaScript and TypeScript that's every test that imports the file.
 
-To check this, bugs were planted inside functions of real projects (humanize, gson,
-zustand). The function run caught every bug the full suite caught except the one class
-of miss described in [docs/benchmarks.md](docs/benchmarks.md), while running far fewer tests.
+To check this, bugs were planted inside functions of real projects. The function run
+caught 22 of the 24 bugs the full suite caught, while running far fewer tests: 57
+instead of 764 in humanize, 138 instead of 4,978 in gson. The two misses were in
+internal gson code reached only through its public API, by tests that never name it, so
+run the full suite (or `--changed`) before you merge. Details in
+[docs/benchmarks.md](docs/benchmarks.md).
 
 ## Generating tests
 
