@@ -60,6 +60,12 @@ With `--changed`, the Action compares against the pull request's target branch.
 A change to a build file (`package.json`, `pom.xml`, lockfiles, ...) runs that whole
 project.
 
+## Monorepo example
+
+For a repository with `apps/web` (Node/Vitest), `services/api` (Java/Maven), and `tools/` (Python/pytest), install the toolchains before the Action. The example in [`examples/testweave.yml`](../examples/testweave.yml) runs `testweave test --changed` on pull requests and the full `testweave test` suite on pushes to `main`. The changed run needs the complete Git history so it can compare with the pull request target branch.
+
+Keep only the setup steps for languages the repository uses. Testweave discovers the project manifests and selects each project's test command.
+
 ## Publishing test results elsewhere
 
 ```yaml
